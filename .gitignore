@@ -1,0 +1,21 @@
+*.beam
+*.ez
+/build
+erl_crash.dump
+
+# Claude Code 개인 설정 (팀 공유 settings.json은 커밋 대상)
+.claude/settings.local.json
+
+# 예제 앱 빌드 산출물
+example/build
+
+# OS
+.DS_Store
+Thumbs.db
+
+# 에디터
+*.swp
+*.swo
+*~
+.vscode/
+.idea/

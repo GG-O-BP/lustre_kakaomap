@@ -1,0 +1,15 @@
+name = "lustre_kakaomap"
+version = "1.0.0"
+target = "javascript"
+
+description = "A declarative KakaoMap wrapper for Lustre applications in Gleam"
+licences = ["MIT"]
+repository = { type = "github", user = "GG-O-BP", repo = "lustre_kakaomap" }
+links = [{ title = "KakaoMap API Docs", href = "https://apis.map.kakao.com/web/documentation/" }]
+
+[dependencies]
+gleam_stdlib = ">= 0.44.0 and < 2.0.0"
+lustre = ">= 5.0.0 and < 6.0.0"
+
+[dev_dependencies]
+gleeunit = ">= 1.0.0 and < 2.0.0"

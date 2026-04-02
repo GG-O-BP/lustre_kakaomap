@@ -310,4 +310,4 @@ gleam docs build      # 문서 생성
 
 ## 라이선스
 
-MIT
+[MIT](LICENSE)

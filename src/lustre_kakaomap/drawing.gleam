@@ -213,6 +213,38 @@ pub fn on_state_changed(
   do_add_drawing_state_listener(map_id, drawing_id, fn() { dispatch(handler()) })
 }
 
+// --- State Queries ---
+
+/// Gets the drawing data as a JSON string for all drawn overlays.
+pub fn get_data(
+  map_id map_id: String,
+  drawing_id drawing_id: String,
+  handler handler: fn(String) -> msg,
+) -> Effect(msg) {
+  use dispatch <- effect.from
+  do_drawing_get_data(map_id, drawing_id, fn(json) { dispatch(handler(json)) })
+}
+
+/// Checks if undo is possible.
+pub fn get_undoable(
+  map_id map_id: String,
+  drawing_id drawing_id: String,
+  handler handler: fn(Bool) -> msg,
+) -> Effect(msg) {
+  use dispatch <- effect.from
+  do_drawing_undoable(map_id, drawing_id, fn(v) { dispatch(handler(v)) })
+}
+
+/// Checks if redo is possible.
+pub fn get_redoable(
+  map_id map_id: String,
+  drawing_id drawing_id: String,
+  handler handler: fn(Bool) -> msg,
+) -> Effect(msg) {
+  use dispatch <- effect.from
+  do_drawing_redoable(map_id, drawing_id, fn(v) { dispatch(handler(v)) })
+}
+
 // --- Internal ---
 
 fn overlay_type_to_string(t: OverlayType) -> String {
@@ -284,4 +316,25 @@ fn do_add_drawing_state_listener(
   map_id: String,
   drawing_id: String,
   callback: fn() -> Nil,
+) -> Nil
+
+@external(javascript, "../lustre_kakaomap_ffi.mjs", "do_drawing_get_data")
+fn do_drawing_get_data(
+  map_id: String,
+  drawing_id: String,
+  callback: fn(String) -> Nil,
+) -> Nil
+
+@external(javascript, "../lustre_kakaomap_ffi.mjs", "do_drawing_undoable")
+fn do_drawing_undoable(
+  map_id: String,
+  drawing_id: String,
+  callback: fn(Bool) -> Nil,
+) -> Nil
+
+@external(javascript, "../lustre_kakaomap_ffi.mjs", "do_drawing_redoable")
+fn do_drawing_redoable(
+  map_id: String,
+  drawing_id: String,
+  callback: fn(Bool) -> Nil,
 ) -> Nil

@@ -95,6 +95,19 @@ pub fn style(
   [stroke_style(style), ..options]
 }
 
+/// Adds stroke opacity (pipeline-friendly).
+pub fn opacity(
+  options: List(PolylineOption),
+  opacity: Float,
+) -> List(PolylineOption) {
+  [stroke_opacity(opacity), ..options]
+}
+
+/// Adds an end arrow (pipeline-friendly).
+pub fn arrow(options: List(PolylineOption)) -> List(PolylineOption) {
+  [end_arrow(True), ..options]
+}
+
 // --- Effects ---
 
 /// Draws a polyline on the map.
@@ -156,6 +169,12 @@ pub fn remove(id id: String, shape_id shape_id: String) -> Effect(msg) {
   do_remove_shape(id, shape_id)
 }
 
+/// Removes all shapes from the map.
+pub fn clear(id id: String) -> Effect(msg) {
+  use _dispatch <- effect.from
+  do_clear_shapes(id)
+}
+
 /// Updates the polyline path.
 pub fn set_path(
   id id: String,
@@ -199,6 +218,9 @@ fn do_add_polyline(
 
 @external(javascript, "../lustre_kakaomap_ffi.mjs", "do_remove_shape")
 fn do_remove_shape(id: String, shape_id: String) -> Nil
+
+@external(javascript, "../lustre_kakaomap_ffi.mjs", "do_clear_shapes")
+fn do_clear_shapes(id: String) -> Nil
 
 @external(javascript, "../lustre_kakaomap_ffi.mjs", "do_set_polyline_path")
 fn do_set_polyline_path(

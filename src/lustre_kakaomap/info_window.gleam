@@ -1,6 +1,9 @@
 //// InfoWindow overlay for KakaoMap.
 
+import gleam/float
+import gleam/list
 import lustre/effect.{type Effect}
+import lustre/element.{type Element}
 import lustre_kakaomap/coords.{type LatLng}
 import lustre_kakaomap/internal/options
 
@@ -16,6 +19,17 @@ pub opaque type InfoWindowOption {
 /// Sets the HTML content. Required.
 pub fn content(html: String) -> InfoWindowOption {
   Content(content: html)
+}
+
+/// Sets content from a Lustre Element (type-safe alternative to content/1).
+///
+/// ```gleam
+/// info_window.content_element(
+///   html.div([], [element.text("Info!")])
+/// )
+/// ```
+pub fn content_element(el: Element(msg)) -> InfoWindowOption {
+  Content(content: element.to_string(el))
 }
 
 /// Sets the position.
@@ -157,7 +171,39 @@ pub fn set_position(
   do_set_info_window_position(id, iw_id, coords.lat(pos), coords.lng(pos))
 }
 
+// --- Sync ---
+
+/// Synchronizes info windows on the map with a desired list.
+/// Adds new, removes missing, and updates changed content/positions.
+///
+/// ```gleam
+/// info_window.sync(id: "map", info_windows: [
+///   #("iw1", "<div>Seoul</div>", coords.seoul()),
+///   #("iw2", "<div>Busan</div>", coords.busan()),
+/// ])
+/// ```
+pub fn sync(
+  id id: String,
+  info_windows info_windows: List(#(String, String, LatLng)),
+) -> Effect(msg) {
+  let flat =
+    list.flat_map(info_windows, fn(iw) {
+      let #(iw_id, html, pos) = iw
+      [
+        iw_id,
+        html,
+        float.to_string(coords.lat(pos)),
+        float.to_string(coords.lng(pos)),
+      ]
+    })
+  use _dispatch <- effect.from
+  do_sync_info_windows(id, flat)
+}
+
 // --- FFI ---
+
+@external(javascript, "../lustre_kakaomap_ffi.mjs", "do_sync_info_windows")
+fn do_sync_info_windows(id: String, flat_data: List(String)) -> Nil
 
 @external(javascript, "../lustre_kakaomap_ffi.mjs", "do_open_info_window")
 fn do_open_info_window(

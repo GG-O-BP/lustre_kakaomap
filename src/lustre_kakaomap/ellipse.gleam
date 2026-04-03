@@ -1,4 +1,12 @@
 //// Ellipse shape for KakaoMap.
+//// Supports pipeline-friendly API:
+////
+//// ```gleam
+//// ellipse.from(coords.seoul(), rx: 500.0, ry: 300.0)
+//// |> ellipse.color("#0000FF")
+//// |> ellipse.fill(color: "#8888FF", opacity: 0.3)
+//// |> ellipse.draw(id: "map", shape_id: "zone")
+//// ```
 
 import lustre/effect.{type Effect}
 import lustre_kakaomap/coords.{type LatLng}
@@ -67,6 +75,40 @@ pub fn fill_opacity(opacity: Float) -> EllipseOption {
 pub fn z_index(index: Int) -> EllipseOption {
   ZIndex(z_index: index)
 }
+
+// --- Pipeline Builder ---
+
+/// Creates an option list from center and radii. Pipeline entry point.
+///
+/// ```gleam
+/// ellipse.from(coords.seoul(), rx: 500.0, ry: 300.0)
+/// |> ellipse.color("#0000FF")
+/// |> ellipse.fill(color: "#8888FF", opacity: 0.3)
+/// |> ellipse.draw(id: "map", shape_id: "zone")
+/// ```
+pub fn from(
+  center_pos: LatLng,
+  rx rx_meters: Float,
+  ry ry_meters: Float,
+) -> List(EllipseOption) {
+  [center(center_pos), rx(rx_meters), ry(ry_meters)]
+}
+
+/// Adds stroke color (pipeline-friendly).
+pub fn color(options: List(EllipseOption), color: String) -> List(EllipseOption) {
+  [stroke_color(color), ..options]
+}
+
+/// Adds fill color and opacity (pipeline-friendly).
+pub fn fill(
+  options: List(EllipseOption),
+  color color: String,
+  opacity opacity: Float,
+) -> List(EllipseOption) {
+  [fill_color(color), fill_opacity(opacity), ..options]
+}
+
+// --- Effects ---
 
 /// Draws an ellipse on the map.
 pub fn draw(
@@ -177,6 +219,12 @@ pub fn remove(id id: String, shape_id shape_id: String) -> Effect(msg) {
   do_remove_shape(id, shape_id)
 }
 
+/// Removes all shapes from the map.
+pub fn clear(id id: String) -> Effect(msg) {
+  use _dispatch <- effect.from
+  do_clear_shapes(id)
+}
+
 /// Updates the ellipse center position.
 pub fn set_position(
   id id: String,
@@ -217,6 +265,9 @@ fn do_add_ellipse(
 
 @external(javascript, "../lustre_kakaomap_ffi.mjs", "do_remove_shape")
 fn do_remove_shape(id: String, shape_id: String) -> Nil
+
+@external(javascript, "../lustre_kakaomap_ffi.mjs", "do_clear_shapes")
+fn do_clear_shapes(id: String) -> Nil
 
 @external(javascript, "../lustre_kakaomap_ffi.mjs", "do_set_ellipse_position")
 fn do_set_ellipse_position(

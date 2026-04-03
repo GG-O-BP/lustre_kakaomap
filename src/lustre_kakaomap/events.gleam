@@ -213,6 +213,58 @@ pub fn on_shape_mouseout(
   })
 }
 
+// --- Named Listeners (with unsubscribe support) ---
+
+/// Subscribes to a map mouse event with a named listener ID for later removal.
+/// Use with events like "click", "dblclick", "rightclick", "mousemove".
+///
+/// ```gleam
+/// events.listen(id: "map", event: "click", listener_id: "my_click", handler: MapClicked)
+/// ```
+pub fn listen(
+  id id: String,
+  event event: String,
+  listener_id listener_id: String,
+  handler handler: fn(LatLng) -> msg,
+) -> Effect(msg) {
+  use dispatch <- effect.from
+  do_add_named_map_mouse_listener(id, listener_id, event, fn(lat, lng) {
+    dispatch(handler(coords.lat_lng(lat:, lng:)))
+  })
+}
+
+/// Subscribes to a map state event with a named listener ID.
+/// Use with events like "idle", "center_changed", "zoom_changed", "dragend".
+///
+/// ```gleam
+/// events.listen_simple(id: "map", event: "idle", listener_id: "my_idle", handler: fn() { MapIdle })
+/// ```
+pub fn listen_simple(
+  id id: String,
+  event event: String,
+  listener_id listener_id: String,
+  handler handler: fn() -> msg,
+) -> Effect(msg) {
+  use dispatch <- effect.from
+  do_add_named_map_listener(id, listener_id, event, fn() { dispatch(handler()) })
+}
+
+/// Removes a named event listener.
+///
+/// ```gleam
+/// events.off(id: "map", listener_id: "my_click")
+/// ```
+pub fn off(id id: String, listener_id listener_id: String) -> Effect(msg) {
+  use _dispatch <- effect.from
+  do_remove_named_listener(id, listener_id)
+}
+
+/// Removes all named event listeners for a map.
+pub fn off_all(id id: String) -> Effect(msg) {
+  use _dispatch <- effect.from
+  do_remove_all_named_listeners(id)
+}
+
 // --- FFI Bindings ---
 
 @external(javascript, "../lustre_kakaomap_ffi.mjs", "do_add_map_mouse_listener")
@@ -252,3 +304,25 @@ fn do_add_shape_mouse_listener(
   event_name: String,
   callback: fn(Float, Float) -> Nil,
 ) -> Nil
+
+@external(javascript, "../lustre_kakaomap_ffi.mjs", "do_add_named_map_mouse_listener")
+fn do_add_named_map_mouse_listener(
+  id: String,
+  listener_id: String,
+  event_name: String,
+  callback: fn(Float, Float) -> Nil,
+) -> Nil
+
+@external(javascript, "../lustre_kakaomap_ffi.mjs", "do_add_named_map_listener")
+fn do_add_named_map_listener(
+  id: String,
+  listener_id: String,
+  event_name: String,
+  callback: fn() -> Nil,
+) -> Nil
+
+@external(javascript, "../lustre_kakaomap_ffi.mjs", "do_remove_named_listener")
+fn do_remove_named_listener(id: String, listener_id: String) -> Nil
+
+@external(javascript, "../lustre_kakaomap_ffi.mjs", "do_remove_all_named_listeners")
+fn do_remove_all_named_listeners(id: String) -> Nil

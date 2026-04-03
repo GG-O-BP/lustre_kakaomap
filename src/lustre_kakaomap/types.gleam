@@ -72,6 +72,16 @@ pub fn map_type_id_to_string(id: MapTypeId) -> String {
   }
 }
 
+/// Parses a KakaoMap JS string into a MapTypeId.
+/// Returns Roadmap for unknown strings.
+pub fn parse_map_type_id(str: String) -> MapTypeId {
+  case str {
+    "SKYVIEW" -> Skyview
+    "HYBRID" -> Hybrid
+    _ -> Roadmap
+  }
+}
+
 /// Converts an OverlayMapTypeId to its KakaoMap JS string.
 pub fn overlay_map_type_id_to_string(id: OverlayMapTypeId) -> String {
   case id {

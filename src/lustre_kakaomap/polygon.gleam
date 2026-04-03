@@ -83,6 +83,14 @@ pub fn fill(
   [fill_color(color), fill_opacity(opacity), ..options]
 }
 
+/// Adds stroke style (pipeline-friendly).
+pub fn style(
+  options: List(PolygonOption),
+  style: StrokeStyle,
+) -> List(PolygonOption) {
+  [stroke_style(style), ..options]
+}
+
 // --- Effects ---
 
 /// Draws a polygon on the map.
@@ -151,6 +159,12 @@ pub fn remove(id id: String, shape_id shape_id: String) -> Effect(msg) {
   do_remove_shape(id, shape_id)
 }
 
+/// Removes all shapes from the map.
+pub fn clear(id id: String) -> Effect(msg) {
+  use _dispatch <- effect.from
+  do_clear_shapes(id)
+}
+
 /// Updates the polygon path.
 pub fn set_path(
   id id: String,
@@ -191,6 +205,9 @@ fn do_add_polygon(
 
 @external(javascript, "../lustre_kakaomap_ffi.mjs", "do_remove_shape")
 fn do_remove_shape(id: String, shape_id: String) -> Nil
+
+@external(javascript, "../lustre_kakaomap_ffi.mjs", "do_clear_shapes")
+fn do_clear_shapes(id: String) -> Nil
 
 @external(javascript, "../lustre_kakaomap_ffi.mjs", "do_set_polygon_path")
 fn do_set_polygon_path(

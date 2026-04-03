@@ -86,6 +86,38 @@ export function do_destroy_map(id) {
   _pending.delete(id);
 }
 
+// --- Map Getters ---
+
+export function do_get_center(id, callback) {
+  withMap(id, ({ map }) => {
+    const c = map.getCenter();
+    callback(c.getLat(), c.getLng());
+  });
+}
+
+export function do_get_level(id, callback) {
+  withMap(id, ({ map }) => { callback(map.getLevel()); });
+}
+
+export function do_get_bounds(id, callback) {
+  withMap(id, ({ map }) => {
+    const b = map.getBounds();
+    const sw = b.getSouthWest();
+    const ne = b.getNorthEast();
+    callback(sw.getLat(), sw.getLng(), ne.getLat(), ne.getLng());
+  });
+}
+
+export function do_get_map_type(id, callback) {
+  withMap(id, ({ map }) => {
+    const tid = map.getMapTypeId();
+    let str = "ROADMAP";
+    if (tid === kakao.maps.MapTypeId.SKYVIEW) str = "SKYVIEW";
+    else if (tid === kakao.maps.MapTypeId.HYBRID) str = "HYBRID";
+    callback(str);
+  });
+}
+
 // --- Map Controls ---
 
 export function do_set_center(id, lat, lng) {
@@ -170,6 +202,65 @@ export function do_add_map_listener(id, event_name, callback) {
     const handler = function() { callback(); };
     kakao.maps.event.addListener(entry.map, event_name, handler);
     entry.listeners.push({ target: entry.map, type: event_name, handler });
+  });
+}
+
+// --- Named Listeners (with unsubscribe support) ---
+
+export function do_add_named_map_mouse_listener(id, listener_id, event_name, callback) {
+  withMap(id, (entry) => {
+    if (!entry.named_listeners) entry.named_listeners = new Map();
+    const existing = entry.named_listeners.get(listener_id);
+    if (existing) {
+      kakao.maps.event.removeListener(existing.target, existing.type, existing.handler);
+      entry.listeners = entry.listeners.filter(l => l !== existing);
+    }
+    const handler = function(e) {
+      if (e && e.latLng) callback(e.latLng.getLat(), e.latLng.getLng());
+    };
+    kakao.maps.event.addListener(entry.map, event_name, handler);
+    const record = { target: entry.map, type: event_name, handler };
+    entry.named_listeners.set(listener_id, record);
+    entry.listeners.push(record);
+  });
+}
+
+export function do_add_named_map_listener(id, listener_id, event_name, callback) {
+  withMap(id, (entry) => {
+    if (!entry.named_listeners) entry.named_listeners = new Map();
+    const existing = entry.named_listeners.get(listener_id);
+    if (existing) {
+      kakao.maps.event.removeListener(existing.target, existing.type, existing.handler);
+      entry.listeners = entry.listeners.filter(l => l !== existing);
+    }
+    const handler = function() { callback(); };
+    kakao.maps.event.addListener(entry.map, event_name, handler);
+    const record = { target: entry.map, type: event_name, handler };
+    entry.named_listeners.set(listener_id, record);
+    entry.listeners.push(record);
+  });
+}
+
+export function do_remove_named_listener(id, listener_id) {
+  withMap(id, (entry) => {
+    if (!entry.named_listeners) return;
+    const record = entry.named_listeners.get(listener_id);
+    if (record) {
+      kakao.maps.event.removeListener(record.target, record.type, record.handler);
+      entry.named_listeners.delete(listener_id);
+      entry.listeners = entry.listeners.filter(l => l !== record);
+    }
+  });
+}
+
+export function do_remove_all_named_listeners(id) {
+  withMap(id, (entry) => {
+    if (!entry.named_listeners) return;
+    for (const [, record] of entry.named_listeners) {
+      kakao.maps.event.removeListener(record.target, record.type, record.handler);
+      entry.listeners = entry.listeners.filter(l => l !== record);
+    }
+    entry.named_listeners.clear();
   });
 }
 
@@ -503,6 +594,13 @@ export function do_remove_shape(id, shape_id) {
   });
 }
 
+export function do_clear_shapes(id) {
+  withMap(id, (entry) => {
+    for (const [, s] of entry.shapes) s.setMap(null);
+    entry.shapes.clear();
+  });
+}
+
 export function do_set_polyline_path(id, shape_id, path_flat) {
   withMap(id, (entry) => {
     const shape = entry.shapes.get(shape_id);
@@ -572,6 +670,24 @@ function withRoadview(id, fn) {
   if (queue) {
     queue.push(fn);
   }
+}
+
+export function do_get_rv_pano_id(id, callback) {
+  withRoadview(id, ({ rv }) => { callback(rv.getPanoId()); });
+}
+
+export function do_get_rv_viewpoint(id, callback) {
+  withRoadview(id, ({ rv }) => {
+    const vp = rv.getViewpoint();
+    callback(vp.pan, vp.tilt, vp.zoom);
+  });
+}
+
+export function do_get_rv_position(id, callback) {
+  withRoadview(id, ({ rv }) => {
+    const pos = rv.getPosition();
+    callback(pos.getLat(), pos.getLng());
+  });
 }
 
 export function do_create_roadview(id, pano_id, pan, tilt, zoom) {
@@ -764,6 +880,39 @@ export function do_add_clusterer_clustered_listener(map_id, clusterer_id, callba
     };
     kakao.maps.event.addListener(clusterer, "clustered", handler);
     entry.listeners.push({ target: clusterer, type: "clustered", handler });
+  });
+}
+
+export function do_clusterer_set_min_cluster_size(map_id, clusterer_id, size) {
+  withMap(map_id, (entry) => {
+    const clusterer = entry.clusterers.get(clusterer_id);
+    if (clusterer) clusterer.setMinClusterSize(size);
+  });
+}
+
+export function do_add_clusterer_over_listener(map_id, clusterer_id, callback) {
+  withMap(map_id, (entry) => {
+    const clusterer = entry.clusterers.get(clusterer_id);
+    if (!clusterer) return;
+    const handler = function(cluster) {
+      const center = cluster.getCenter();
+      callback(center.getLat(), center.getLng());
+    };
+    kakao.maps.event.addListener(clusterer, "clusterover", handler);
+    entry.listeners.push({ target: clusterer, type: "clusterover", handler });
+  });
+}
+
+export function do_add_clusterer_out_listener(map_id, clusterer_id, callback) {
+  withMap(map_id, (entry) => {
+    const clusterer = entry.clusterers.get(clusterer_id);
+    if (!clusterer) return;
+    const handler = function(cluster) {
+      const center = cluster.getCenter();
+      callback(center.getLat(), center.getLng());
+    };
+    kakao.maps.event.addListener(clusterer, "clusterout", handler);
+    entry.listeners.push({ target: clusterer, type: "clusterout", handler });
   });
 }
 
@@ -1010,12 +1159,42 @@ export function do_add_drawing_state_listener(map_id, drawing_id, callback) {
   });
 }
 
+export function do_drawing_get_data(map_id, drawing_id, callback) {
+  withMap(map_id, (entry) => {
+    if (!entry.drawings) return;
+    const dm = entry.drawings.get(drawing_id);
+    if (!dm) return;
+    const data = dm.getData();
+    callback(JSON.stringify(data));
+  });
+}
+
+export function do_drawing_undoable(map_id, drawing_id, callback) {
+  withMap(map_id, (entry) => {
+    if (!entry.drawings) return;
+    const dm = entry.drawings.get(drawing_id);
+    if (!dm) return;
+    callback(dm.undoable());
+  });
+}
+
+export function do_drawing_redoable(map_id, drawing_id, callback) {
+  withMap(map_id, (entry) => {
+    if (!entry.drawings) return;
+    const dm = entry.drawings.get(drawing_id);
+    if (!dm) return;
+    callback(dm.redoable());
+  });
+}
+
 // --- Math helpers for Haversine ---
 
 export const math_sin = Math.sin;
 export const math_cos = Math.cos;
 export const math_atan2 = Math.atan2;
 export const math_sqrt = Math.sqrt;
+export const math_asin = Math.asin;
+export const math_floor = Math.floor;
 
 // --- Marker Sync ---
 
@@ -1031,6 +1210,76 @@ function gleamListToArray(gleam_list) {
 
 function arrayToGleamList(arr) {
   return toList(arr);
+}
+
+export function do_sync_info_windows(id, flat_data) {
+  withMap(id, (entry) => {
+    const arr = gleamListToArray(flat_data);
+    const desired = new Map();
+    for (let i = 0; i < arr.length; i += 4) {
+      desired.set(arr[i], { content: arr[i+1], lat: parseFloat(arr[i+2]), lng: parseFloat(arr[i+3]) });
+    }
+    if (!entry._synced_iw) entry._synced_iw = new Set();
+    // Remove previously synced info windows not in desired set
+    for (const iw_id of entry._synced_iw) {
+      if (!desired.has(iw_id)) {
+        const iw = entry.overlays.get(iw_id);
+        if (iw) { iw.close(); entry.overlays.delete(iw_id); }
+        entry._synced_iw.delete(iw_id);
+      }
+    }
+    // Add or update
+    for (const [iw_id, info] of desired) {
+      const existing = entry.overlays.get(iw_id);
+      if (existing && existing.setContent) {
+        existing.setContent(info.content);
+        existing.setPosition(new kakao.maps.LatLng(info.lat, info.lng));
+      } else {
+        const iw = new kakao.maps.InfoWindow({
+          content: info.content,
+          position: new kakao.maps.LatLng(info.lat, info.lng),
+        });
+        iw.open(entry.map);
+        entry.overlays.set(iw_id, iw);
+      }
+      entry._synced_iw.add(iw_id);
+    }
+  });
+}
+
+export function do_sync_custom_overlays(id, flat_data) {
+  withMap(id, (entry) => {
+    const arr = gleamListToArray(flat_data);
+    const desired = new Map();
+    for (let i = 0; i < arr.length; i += 4) {
+      desired.set(arr[i], { content: arr[i+1], lat: parseFloat(arr[i+2]), lng: parseFloat(arr[i+3]) });
+    }
+    if (!entry._synced_co) entry._synced_co = new Set();
+    // Remove previously synced custom overlays not in desired set
+    for (const oid of entry._synced_co) {
+      if (!desired.has(oid)) {
+        const co = entry.overlays.get(oid);
+        if (co) { co.setMap(null); entry.overlays.delete(oid); }
+        entry._synced_co.delete(oid);
+      }
+    }
+    // Add or update
+    for (const [oid, info] of desired) {
+      const existing = entry.overlays.get(oid);
+      if (existing && existing.setContent) {
+        existing.setContent(info.content);
+        existing.setPosition(new kakao.maps.LatLng(info.lat, info.lng));
+      } else {
+        const co = new kakao.maps.CustomOverlay({
+          map: entry.map,
+          content: info.content,
+          position: new kakao.maps.LatLng(info.lat, info.lng),
+        });
+        entry.overlays.set(oid, co);
+      }
+      entry._synced_co.add(oid);
+    }
+  });
 }
 
 export function do_sync_markers(id, flat_data) {

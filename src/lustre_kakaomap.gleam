@@ -394,6 +394,56 @@ pub fn relayout(id id: String) -> Effect(msg) {
   do_relayout(id)
 }
 
+// --- Map Getters ---
+
+/// Gets the current center position of the map.
+///
+/// ```gleam
+/// kakaomap.get_center(id: "map", handler: GotCenter)
+/// ```
+pub fn get_center(
+  id id: String,
+  handler handler: fn(LatLng) -> msg,
+) -> Effect(msg) {
+  use dispatch <- effect.from
+  do_get_center(id, fn(lat, lng) {
+    dispatch(handler(coords.lat_lng(lat:, lng:)))
+  })
+}
+
+/// Gets the current zoom level of the map.
+pub fn get_level(id id: String, handler handler: fn(Int) -> msg) -> Effect(msg) {
+  use dispatch <- effect.from
+  do_get_level(id, fn(level) { dispatch(handler(level)) })
+}
+
+/// Gets the current visible bounds of the map.
+pub fn get_bounds(
+  id id: String,
+  handler handler: fn(LatLngBounds) -> msg,
+) -> Effect(msg) {
+  use dispatch <- effect.from
+  do_get_bounds(id, fn(sw_lat, sw_lng, ne_lat, ne_lng) {
+    dispatch(
+      handler(coords.lat_lng_bounds(
+        sw: coords.lat_lng(lat: sw_lat, lng: sw_lng),
+        ne: coords.lat_lng(lat: ne_lat, lng: ne_lng),
+      )),
+    )
+  })
+}
+
+/// Gets the current map type.
+pub fn get_map_type(
+  id id: String,
+  handler handler: fn(MapTypeId) -> msg,
+) -> Effect(msg) {
+  use dispatch <- effect.from
+  do_get_map_type(id, fn(type_str) {
+    dispatch(handler(types.parse_map_type_id(type_str)))
+  })
+}
+
 // --- Internal helpers ---
 
 fn join_strings(items: List(String), separator: String) -> String {
@@ -470,3 +520,18 @@ fn do_set_zoomable(id: String, enabled: Bool) -> Nil
 
 @external(javascript, "./lustre_kakaomap_ffi.mjs", "do_relayout")
 fn do_relayout(id: String) -> Nil
+
+@external(javascript, "./lustre_kakaomap_ffi.mjs", "do_get_center")
+fn do_get_center(id: String, callback: fn(Float, Float) -> Nil) -> Nil
+
+@external(javascript, "./lustre_kakaomap_ffi.mjs", "do_get_level")
+fn do_get_level(id: String, callback: fn(Int) -> Nil) -> Nil
+
+@external(javascript, "./lustre_kakaomap_ffi.mjs", "do_get_bounds")
+fn do_get_bounds(
+  id: String,
+  callback: fn(Float, Float, Float, Float) -> Nil,
+) -> Nil
+
+@external(javascript, "./lustre_kakaomap_ffi.mjs", "do_get_map_type")
+fn do_get_map_type(id: String, callback: fn(String) -> Nil) -> Nil

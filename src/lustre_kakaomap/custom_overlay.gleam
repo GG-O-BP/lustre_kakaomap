@@ -1,6 +1,9 @@
 //// CustomOverlay for KakaoMap — flexible HTML-based overlay.
 
+import gleam/float
+import gleam/list
 import lustre/effect.{type Effect}
+import lustre/element.{type Element}
 import lustre_kakaomap/coords.{type LatLng}
 import lustre_kakaomap/internal/options
 
@@ -17,6 +20,19 @@ pub opaque type CustomOverlayOption {
 /// Sets the HTML content. Required.
 pub fn content(html: String) -> CustomOverlayOption {
   Content(content: html)
+}
+
+/// Sets content from a Lustre Element (type-safe alternative to content/1).
+///
+/// ```gleam
+/// custom_overlay.content_element(
+///   html.div([attribute.style("padding", "8px")], [
+///     element.text("Hello!"),
+///   ])
+/// )
+/// ```
+pub fn content_element(el: Element(msg)) -> CustomOverlayOption {
+  Content(content: element.to_string(el))
 }
 
 /// Sets the position. Required.
@@ -154,7 +170,39 @@ pub fn set_visible(
   do_set_custom_overlay_visible(id, overlay_id, visible)
 }
 
+// --- Sync ---
+
+/// Synchronizes custom overlays on the map with a desired list.
+/// Adds new, removes missing, and updates changed content/positions.
+///
+/// ```gleam
+/// custom_overlay.sync(id: "map", overlays: [
+///   #("label1", "<div>Seoul</div>", coords.seoul()),
+///   #("label2", "<div>Busan</div>", coords.busan()),
+/// ])
+/// ```
+pub fn sync(
+  id id: String,
+  overlays overlays: List(#(String, String, LatLng)),
+) -> Effect(msg) {
+  let flat =
+    list.flat_map(overlays, fn(o) {
+      let #(oid, html, pos) = o
+      [
+        oid,
+        html,
+        float.to_string(coords.lat(pos)),
+        float.to_string(coords.lng(pos)),
+      ]
+    })
+  use _dispatch <- effect.from
+  do_sync_custom_overlays(id, flat)
+}
+
 // --- FFI ---
+
+@external(javascript, "../lustre_kakaomap_ffi.mjs", "do_sync_custom_overlays")
+fn do_sync_custom_overlays(id: String, flat_data: List(String)) -> Nil
 
 @external(javascript, "../lustre_kakaomap_ffi.mjs", "do_add_custom_overlay")
 fn do_add_custom_overlay(

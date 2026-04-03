@@ -167,6 +167,39 @@ pub fn get_nearest_pano_id(
   })
 }
 
+// --- Roadview Getters ---
+
+/// Gets the current panorama ID.
+pub fn get_pano_id(
+  id id: String,
+  handler handler: fn(Int) -> msg,
+) -> Effect(msg) {
+  use dispatch <- effect.from
+  do_get_rv_pano_id(id, fn(pid) { dispatch(handler(pid)) })
+}
+
+/// Gets the current viewpoint (pan, tilt, zoom).
+pub fn get_viewpoint_state(
+  id id: String,
+  handler handler: fn(Viewpoint) -> msg,
+) -> Effect(msg) {
+  use dispatch <- effect.from
+  do_get_rv_viewpoint(id, fn(p, t, z) {
+    dispatch(handler(viewpoint(pan: p, tilt: t, zoom: z)))
+  })
+}
+
+/// Gets the current roadview position.
+pub fn get_position(
+  id id: String,
+  handler handler: fn(LatLng) -> msg,
+) -> Effect(msg) {
+  use dispatch <- effect.from
+  do_get_rv_position(id, fn(lat, lng) {
+    dispatch(handler(coords.lat_lng(lat:, lng:)))
+  })
+}
+
 // --- Roadview Overlay on Map ---
 
 /// Shows roadview road lines on the given map.
@@ -259,3 +292,15 @@ fn do_add_roadview_listener(
   event_name: String,
   callback: fn() -> Nil,
 ) -> Nil
+
+@external(javascript, "../lustre_kakaomap_ffi.mjs", "do_get_rv_pano_id")
+fn do_get_rv_pano_id(id: String, callback: fn(Int) -> Nil) -> Nil
+
+@external(javascript, "../lustre_kakaomap_ffi.mjs", "do_get_rv_viewpoint")
+fn do_get_rv_viewpoint(
+  id: String,
+  callback: fn(Float, Float, Int) -> Nil,
+) -> Nil
+
+@external(javascript, "../lustre_kakaomap_ffi.mjs", "do_get_rv_position")
+fn do_get_rv_position(id: String, callback: fn(Float, Float) -> Nil) -> Nil

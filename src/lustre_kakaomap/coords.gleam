@@ -4,6 +4,20 @@
 //// pixel coordinates (Point), and size values (Size).
 //// All types are opaque with constructor functions and accessors.
 //// Includes preset coordinates for major Korean cities.
+////
+//// ```gleam
+//// // Create coordinates and compute distance
+//// let pos = coords.lat_lng(lat: 37.5665, lng: 126.978)
+//// let d = coords.distance(from: coords.seoul(), to: coords.busan())
+////
+//// // Bounds utilities
+//// let bounds = coords.bounds_from_list([coords.seoul(), coords.busan(), coords.jeju()])
+//// let center = coords.bounds_center(bounds)
+////
+//// // Navigation helpers
+//// let bearing = coords.bearing(from: coords.seoul(), to: coords.busan())
+//// let dest = coords.destination(from: coords.seoul(), bearing_deg: 90.0, distance_m: 1000.0)
+//// ```
 
 import gleam/float
 
@@ -242,6 +256,103 @@ pub fn midpoint(a: LatLng, b: LatLng) -> LatLng {
   LatLng(lat: { a.lat +. b.lat } /. 2.0, lng: { a.lng +. b.lng } /. 2.0)
 }
 
+/// Returns the center point of bounds.
+///
+/// ```gleam
+/// let bounds = coords.lat_lng_bounds(sw: coords.seoul(), ne: coords.busan())
+/// let center = coords.bounds_center(bounds)
+/// ```
+pub fn bounds_center(bounds: LatLngBounds) -> LatLng {
+  midpoint(bounds.sw, bounds.ne)
+}
+
+/// Returns True if two bounds overlap (share any area).
+///
+/// ```gleam
+/// let a = coords.lat_lng_bounds(sw: coords.seoul(), ne: coords.busan())
+/// let b = coords.lat_lng_bounds(sw: coords.daejeon(), ne: coords.daegu())
+/// coords.bounds_overlap(a, b)  // True
+/// ```
+pub fn bounds_overlap(a: LatLngBounds, b: LatLngBounds) -> Bool {
+  a.sw.lat <. b.ne.lat
+  && a.ne.lat >. b.sw.lat
+  && a.sw.lng <. b.ne.lng
+  && a.ne.lng >. b.sw.lng
+}
+
+/// Shifts a position by latitude/longitude offset (in degrees).
+///
+/// ```gleam
+/// let shifted = coords.offset(coords.seoul(), lat_offset: 0.01, lng_offset: -0.01)
+/// ```
+pub fn offset(
+  position: LatLng,
+  lat_offset lat_offset: Float,
+  lng_offset lng_offset: Float,
+) -> LatLng {
+  LatLng(lat: position.lat +. lat_offset, lng: position.lng +. lng_offset)
+}
+
+/// Returns the initial bearing (degrees, 0-360) from one position to another.
+///
+/// ```gleam
+/// let deg = coords.bearing(from: coords.seoul(), to: coords.busan())
+/// // approximately 165 degrees (south-southeast)
+/// ```
+pub fn bearing(from from: LatLng, to to: LatLng) -> Float {
+  let lat1 = to_radians(from.lat)
+  let lat2 = to_radians(to.lat)
+  let d_lng = to_radians(to.lng -. from.lng)
+  let y = math_sin(d_lng) *. math_cos(lat2)
+  let x =
+    math_cos(lat1)
+    *. math_sin(lat2)
+    -. math_sin(lat1)
+    *. math_cos(lat2)
+    *. math_cos(d_lng)
+  let theta = math_atan2(y, x)
+  let degrees = theta *. 180.0 /. 3.14159265358979323846
+  mod_float(degrees +. 360.0, 360.0)
+}
+
+/// Calculates a destination point given bearing (degrees) and distance (meters).
+///
+/// ```gleam
+/// let dest = coords.destination(from: coords.seoul(), bearing_deg: 0.0, distance_m: 1000.0)
+/// // ~1km north of Seoul
+/// ```
+pub fn destination(
+  from from: LatLng,
+  bearing_deg bearing_deg: Float,
+  distance_m distance_m: Float,
+) -> LatLng {
+  let earth_radius = 6_371_000.0
+  let d = distance_m /. earth_radius
+  let brng = to_radians(bearing_deg)
+  let lat1 = to_radians(from.lat)
+  let lng1 = to_radians(from.lng)
+
+  let lat2 =
+    math_asin(
+      math_sin(lat1)
+      *. math_cos(d)
+      +. math_cos(lat1)
+      *. math_sin(d)
+      *. math_cos(brng),
+    )
+  let lng2 =
+    lng1
+    +. math_atan2(
+      math_sin(brng) *. math_sin(d) *. math_cos(lat1),
+      math_cos(d) -. math_sin(lat1) *. math_sin(lat2),
+    )
+
+  LatLng(
+    lat: lat2 *. 180.0 /. 3.14159265358979323846,
+    lng: lng2 *. 180.0 /. 3.14159265358979323846,
+  )
+}
+
 // --- Distance ---
 
 /// Returns the distance in meters between two coordinates (Haversine formula).
@@ -285,7 +396,18 @@ fn math_atan2(y: Float, x: Float) -> Float
 @external(javascript, "../lustre_kakaomap_ffi.mjs", "math_sqrt")
 fn math_sqrt(x: Float) -> Float
 
+@external(javascript, "../lustre_kakaomap_ffi.mjs", "math_asin")
+fn math_asin(x: Float) -> Float
+
 // --- Internal helpers ---
+
+fn mod_float(a: Float, b: Float) -> Float {
+  let n = float_floor(a /. b)
+  a -. n *. b
+}
+
+@external(javascript, "../lustre_kakaomap_ffi.mjs", "math_floor")
+fn float_floor(x: Float) -> Float
 
 fn float_min(a: Float, b: Float) -> Float {
   case a <=. b {

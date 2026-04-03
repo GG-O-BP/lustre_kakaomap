@@ -161,6 +161,16 @@ pub fn set_min_level(
   do_clusterer_set_min_level(id, clusterer_id, level)
 }
 
+/// Sets the minimum number of markers to form a cluster.
+pub fn set_min_cluster_size(
+  id id: String,
+  clusterer_id clusterer_id: String,
+  size size: Int,
+) -> Effect(msg) {
+  use _dispatch <- effect.from
+  do_clusterer_set_min_cluster_size(id, clusterer_id, size)
+}
+
 // --- Events ---
 
 /// Subscribes to cluster click events with the cluster center position.
@@ -184,6 +194,30 @@ pub fn on_clustered(
   use dispatch <- effect.from
   do_add_clusterer_clustered_listener(id, clusterer_id, fn(count) {
     dispatch(handler(count))
+  })
+}
+
+/// Subscribes to cluster mouseover events.
+pub fn on_cluster_over(
+  id id: String,
+  clusterer_id clusterer_id: String,
+  handler handler: fn(LatLng) -> msg,
+) -> Effect(msg) {
+  use dispatch <- effect.from
+  do_add_clusterer_over_listener(id, clusterer_id, fn(lat, lng) {
+    dispatch(handler(coords.lat_lng(lat:, lng:)))
+  })
+}
+
+/// Subscribes to cluster mouseout events.
+pub fn on_cluster_out(
+  id id: String,
+  clusterer_id clusterer_id: String,
+  handler handler: fn(LatLng) -> msg,
+) -> Effect(msg) {
+  use dispatch <- effect.from
+  do_add_clusterer_out_listener(id, clusterer_id, fn(lat, lng) {
+    dispatch(handler(coords.lat_lng(lat:, lng:)))
   })
 }
 
@@ -249,4 +283,25 @@ fn do_add_clusterer_clustered_listener(
   map_id: String,
   clusterer_id: String,
   callback: fn(Int) -> Nil,
+) -> Nil
+
+@external(javascript, "../lustre_kakaomap_ffi.mjs", "do_clusterer_set_min_cluster_size")
+fn do_clusterer_set_min_cluster_size(
+  map_id: String,
+  clusterer_id: String,
+  size: Int,
+) -> Nil
+
+@external(javascript, "../lustre_kakaomap_ffi.mjs", "do_add_clusterer_over_listener")
+fn do_add_clusterer_over_listener(
+  map_id: String,
+  clusterer_id: String,
+  callback: fn(Float, Float) -> Nil,
+) -> Nil
+
+@external(javascript, "../lustre_kakaomap_ffi.mjs", "do_add_clusterer_out_listener")
+fn do_add_clusterer_out_listener(
+  map_id: String,
+  clusterer_id: String,
+  callback: fn(Float, Float) -> Nil,
 ) -> Nil

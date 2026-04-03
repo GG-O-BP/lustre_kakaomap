@@ -26,3 +26,18 @@ pub fn line_coords_empty_test() {
   let result = geojson.line_coords([])
   assert result == []
 }
+
+pub fn coord_pair_negative_test() {
+  // Negative coordinates (e.g., southern/western hemisphere)
+  let pos = geojson.coord_pair(lng: -73.9857, lat: -33.4489)
+  assert coords.lat(pos) == -33.4489
+  assert coords.lng(pos) == -73.9857
+}
+
+pub fn line_coords_single_point_test() {
+  let result = geojson.line_coords([#(126.978, 37.566)])
+  assert case result {
+    [a] -> coords.lat(a) == 37.566 && coords.lng(a) == 126.978
+    _ -> False
+  }
+}

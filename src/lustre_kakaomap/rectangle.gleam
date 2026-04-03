@@ -1,4 +1,13 @@
 //// Rectangle shape for KakaoMap.
+//// Supports pipeline-friendly API:
+////
+//// ```gleam
+//// let bounds = coords.lat_lng_bounds(sw: coords.seoul(), ne: coords.busan())
+//// rectangle.from(bounds)
+//// |> rectangle.color("#00FF00")
+//// |> rectangle.fill(color: "#88FF88", opacity: 0.3)
+//// |> rectangle.draw(id: "map", shape_id: "region")
+//// ```
 
 import lustre/effect.{type Effect}
 import lustre_kakaomap/coords.{type LatLngBounds}
@@ -62,6 +71,40 @@ pub fn fill_opacity(opacity: Float) -> RectangleOption {
 pub fn z_index(index: Int) -> RectangleOption {
   ZIndex(z_index: index)
 }
+
+// --- Pipeline Builder ---
+
+/// Creates an option list from bounds. Pipeline entry point.
+///
+/// ```gleam
+/// let bounds = coords.lat_lng_bounds(sw: coords.seoul(), ne: coords.busan())
+/// rectangle.from(bounds)
+/// |> rectangle.color("#00FF00")
+/// |> rectangle.fill(color: "#88FF88", opacity: 0.3)
+/// |> rectangle.draw(id: "map", shape_id: "region")
+/// ```
+pub fn from(b: LatLngBounds) -> List(RectangleOption) {
+  [bounds(b)]
+}
+
+/// Adds stroke color (pipeline-friendly).
+pub fn color(
+  options: List(RectangleOption),
+  color: String,
+) -> List(RectangleOption) {
+  [stroke_color(color), ..options]
+}
+
+/// Adds fill color and opacity (pipeline-friendly).
+pub fn fill(
+  options: List(RectangleOption),
+  color color: String,
+  opacity opacity: Float,
+) -> List(RectangleOption) {
+  [fill_color(color), fill_opacity(opacity), ..options]
+}
+
+// --- Effects ---
 
 /// Draws a rectangle on the map.
 pub fn draw(
@@ -129,6 +172,12 @@ pub fn remove(id id: String, shape_id shape_id: String) -> Effect(msg) {
   do_remove_shape(id, shape_id)
 }
 
+/// Removes all shapes from the map.
+pub fn clear(id id: String) -> Effect(msg) {
+  use _dispatch <- effect.from
+  do_clear_shapes(id)
+}
+
 /// Updates the rectangle bounds.
 pub fn set_bounds(
   id id: String,
@@ -181,6 +230,9 @@ fn do_add_rectangle(
 
 @external(javascript, "../lustre_kakaomap_ffi.mjs", "do_remove_shape")
 fn do_remove_shape(id: String, shape_id: String) -> Nil
+
+@external(javascript, "../lustre_kakaomap_ffi.mjs", "do_clear_shapes")
+fn do_clear_shapes(id: String) -> Nil
 
 @external(javascript, "../lustre_kakaomap_ffi.mjs", "do_set_rectangle_bounds")
 fn do_set_rectangle_bounds(

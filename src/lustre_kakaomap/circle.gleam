@@ -1,4 +1,12 @@
 //// Circle shape for KakaoMap.
+//// Supports pipeline-friendly API:
+////
+//// ```gleam
+//// circle.from(coords.seoul(), radius: 500.0)
+//// |> circle.color("#FF0000")
+//// |> circle.fill(color: "#FF8888", opacity: 0.3)
+//// |> circle.draw(id: "map", shape_id: "area")
+//// ```
 
 import lustre/effect.{type Effect}
 import lustre_kakaomap/coords.{type LatLng}
@@ -61,6 +69,36 @@ pub fn fill_opacity(opacity: Float) -> CircleOption {
 pub fn z_index(index: Int) -> CircleOption {
   ZIndex(z_index: index)
 }
+
+// --- Pipeline Builder ---
+
+/// Creates an option list from center and radius. Pipeline entry point.
+///
+/// ```gleam
+/// circle.from(coords.seoul(), radius: 500.0)
+/// |> circle.color("#FF0000")
+/// |> circle.fill(color: "#FF8888", opacity: 0.3)
+/// |> circle.draw(id: "map", shape_id: "area")
+/// ```
+pub fn from(center_pos: LatLng, radius meters: Float) -> List(CircleOption) {
+  [center(center_pos), radius(meters)]
+}
+
+/// Adds stroke color (pipeline-friendly).
+pub fn color(options: List(CircleOption), color: String) -> List(CircleOption) {
+  [stroke_color(color), ..options]
+}
+
+/// Adds fill color and opacity (pipeline-friendly).
+pub fn fill(
+  options: List(CircleOption),
+  color color: String,
+  opacity opacity: Float,
+) -> List(CircleOption) {
+  [fill_color(color), fill_opacity(opacity), ..options]
+}
+
+// --- Effects ---
 
 /// Draws a circle on the map.
 pub fn draw(
@@ -160,6 +198,12 @@ pub fn remove(id id: String, shape_id shape_id: String) -> Effect(msg) {
   do_remove_shape(id, shape_id)
 }
 
+/// Removes all shapes from the map.
+pub fn clear(id id: String) -> Effect(msg) {
+  use _dispatch <- effect.from
+  do_clear_shapes(id)
+}
+
 /// Updates the circle center position.
 pub fn set_position(
   id id: String,
@@ -198,6 +242,9 @@ fn do_add_circle(
 
 @external(javascript, "../lustre_kakaomap_ffi.mjs", "do_remove_shape")
 fn do_remove_shape(id: String, shape_id: String) -> Nil
+
+@external(javascript, "../lustre_kakaomap_ffi.mjs", "do_clear_shapes")
+fn do_clear_shapes(id: String) -> Nil
 
 @external(javascript, "../lustre_kakaomap_ffi.mjs", "do_set_circle_position")
 fn do_set_circle_position(

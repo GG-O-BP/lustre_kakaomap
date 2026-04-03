@@ -2,6 +2,22 @@
 ////
 //// Provides keyword and category-based place searches using the
 //// KakaoMap Services API. Requires `&libraries=services` in the SDK script tag.
+////
+//// ```gleam
+//// // Keyword search
+//// places.keyword_search(keyword: "cafe", options: [
+////   places.location(coords.seoul()),
+////   places.radius(1000),
+////   places.sort(status.Distance),
+//// ], handler: GotPlaces)
+////
+//// // Category search with type-safe category code
+//// places.category_search_by(
+////   category: places.Cafe,
+////   options: [places.location(coords.gangnam())],
+////   handler: GotCafes,
+//// )
+//// ```
 
 import gleam/float
 import gleam/result
@@ -76,6 +92,70 @@ pub fn position(result: PlaceResult) -> LatLng {
   coords.lat_lng(lat: result.lat, lng: result.lng)
 }
 
+// --- CategoryCode ---
+
+/// Category codes for KakaoMap place search.
+/// Use with `category_search_by` for type-safe category filtering.
+pub type CategoryCode {
+  /// MT1 - Large mart (대형마트)
+  Mart
+  /// CS2 - Convenience store (편의점)
+  ConvStore
+  /// SC4 - School (학교)
+  School
+  /// AC5 - Academy (학원)
+  Academy
+  /// PK6 - Parking (주차장)
+  Parking
+  /// OL7 - Gas station / charging (주유소/충전소)
+  GasStation
+  /// SW8 - Subway station (지하철역)
+  Subway
+  /// BK9 - Bank (은행)
+  Bank
+  /// CT1 - Cultural facility (문화시설)
+  Culture
+  /// AG2 - Real estate agency (중개업소)
+  Brokerage
+  /// PO3 - Public institution (공공기관)
+  PublicInst
+  /// AT4 - Tourist attraction (관광명소)
+  Attraction
+  /// AD5 - Accommodation (숙박)
+  Lodge
+  /// FD6 - Restaurant (음식점)
+  Restaurant
+  /// CE7 - Cafe (카페)
+  Cafe
+  /// HP8 - Hospital (병원)
+  Hospital
+  /// PM9 - Pharmacy (약국)
+  Pharmacy
+}
+
+/// Converts a CategoryCode to its KakaoMap API string.
+pub fn category_code_to_string(code: CategoryCode) -> String {
+  case code {
+    Mart -> "MT1"
+    ConvStore -> "CS2"
+    School -> "SC4"
+    Academy -> "AC5"
+    Parking -> "PK6"
+    GasStation -> "OL7"
+    Subway -> "SW8"
+    Bank -> "BK9"
+    Culture -> "CT1"
+    Brokerage -> "AG2"
+    PublicInst -> "PO3"
+    Attraction -> "AT4"
+    Lodge -> "AD5"
+    Restaurant -> "FD6"
+    Cafe -> "CE7"
+    Hospital -> "HP8"
+    Pharmacy -> "PM9"
+  }
+}
+
 // --- SearchOption ---
 
 /// Options for place search requests.
@@ -113,9 +193,20 @@ pub fn sort(by: SortBy) -> SearchOption {
   Sort(sort_str: status.sort_by_to_string(by))
 }
 
-/// Sets the category group code filter.
+/// Sets the category group code filter (raw string).
 pub fn category_group_code(code: String) -> SearchOption {
   CategoryGroupCode(code:)
+}
+
+/// Sets the category group code filter (type-safe).
+///
+/// ```gleam
+/// places.keyword_search(keyword: "food", options: [
+///   places.category(places.Restaurant),
+/// ], handler: GotPlaces)
+/// ```
+pub fn category(code: CategoryCode) -> SearchOption {
+  CategoryGroupCode(code: category_code_to_string(code))
 }
 
 // --- Search Functions ---
@@ -151,7 +242,7 @@ pub fn keyword_search(
   )
 }
 
-/// Searches for places by category.
+/// Searches for places by category (raw string code).
 pub fn category_search(
   code code: String,
   options options: List(SearchOption),
@@ -178,6 +269,23 @@ pub fn category_search(
       dispatch(handler(s, results))
     },
   )
+}
+
+/// Searches for places by category (type-safe).
+///
+/// ```gleam
+/// places.category_search_by(
+///   category: places.Cafe,
+///   options: [places.location(coords.seoul()), places.radius(1000)],
+///   handler: GotCafes,
+/// )
+/// ```
+pub fn category_search_by(
+  category category: CategoryCode,
+  options options: List(SearchOption),
+  handler handler: fn(SearchStatus, List(PlaceResult)) -> msg,
+) -> Effect(msg) {
+  category_search(code: category_code_to_string(category), options:, handler:)
 }
 
 // --- Internal Helpers ---

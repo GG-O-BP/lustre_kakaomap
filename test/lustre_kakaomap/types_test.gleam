@@ -52,3 +52,30 @@ pub fn copyright_position_to_string_test() {
   assert types.copyright_position_to_string(types.CopyrightBottomRight)
     == "BOTTOMRIGHT"
 }
+
+// --- parse_map_type_id ---
+
+pub fn parse_map_type_id_roadmap_test() {
+  assert types.parse_map_type_id("ROADMAP") == types.Roadmap
+}
+
+pub fn parse_map_type_id_skyview_test() {
+  assert types.parse_map_type_id("SKYVIEW") == types.Skyview
+}
+
+pub fn parse_map_type_id_hybrid_test() {
+  assert types.parse_map_type_id("HYBRID") == types.Hybrid
+}
+
+pub fn parse_map_type_id_unknown_defaults_roadmap_test() {
+  assert types.parse_map_type_id("UNKNOWN") == types.Roadmap
+}
+
+pub fn parse_map_type_id_roundtrip_test() {
+  assert types.parse_map_type_id(types.map_type_id_to_string(types.Skyview))
+    == types.Skyview
+  assert types.parse_map_type_id(types.map_type_id_to_string(types.Hybrid))
+    == types.Hybrid
+  assert types.parse_map_type_id(types.map_type_id_to_string(types.Roadmap))
+    == types.Roadmap
+}

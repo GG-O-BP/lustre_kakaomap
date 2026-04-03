@@ -13,18 +13,28 @@ gleam add lustre_kakaomap@1
 
 ### 1. 카카오맵 SDK 로드
 
-HTML 파일에 카카오맵 JavaScript SDK 스크립트를 추가합니다.
-API 키는 [카카오 개발자사이트](https://developers.kakao.com)에서 발급받으세요.
+API 키는 [카카오 개발자사이트](https://developers.kakao.com)에서 JavaScript 키를 발급받으세요.
+키를 소스에 직접 노출하지 않도록 `.env` 파일로 관리하는 것을 권장합니다.
+
+```bash
+# .env
+KAKAO_APP_KEY=발급받은_APP_KEY
+```
+
+HTML 파일에서는 플레이스홀더를 사용하고, dev 서버가 `.env`의 값을 주입합니다:
 
 ```html
-<script src="//dapi.kakao.com/v2/maps/sdk.js?appkey=발급받은_APP_KEY"></script>
+<script src="//dapi.kakao.com/v2/maps/sdk.js?appkey=%KAKAO_APP_KEY%"></script>
 ```
 
 서비스(장소 검색, 주소 변환)나 클러스터러를 사용하려면 라이브러리를 함께 로드합니다:
 
 ```html
-<script src="//dapi.kakao.com/v2/maps/sdk.js?appkey=APP_KEY&libraries=services,clusterer,drawing"></script>
+<script src="//dapi.kakao.com/v2/maps/sdk.js?appkey=%KAKAO_APP_KEY%&libraries=services,clusterer,drawing"></script>
 ```
+
+> `example/` 디렉토리에 `.env.example`과 `dev.mjs`(환경 변수 주입 dev 서버)가 포함되어 있습니다.
+> `cp .env.example .env` 후 키를 입력하고 `node dev.mjs`로 실행하세요.
 
 ### 2. Lustre 앱에서 사용
 

@@ -9,6 +9,10 @@ erl_crash.dump
 # 예제 앱 빌드 산출물
 example/build
 
+# 환경 변수
+.env
+.env.local
+
 # OS
 .DS_Store
 Thumbs.db

@@ -6,6 +6,27 @@ import { toList } from "./gleam.mjs";
 const _registry = new Map();
 const _pending = new Map();
 
+function isKakaoReady() {
+  return typeof kakao !== "undefined" && kakao.maps;
+}
+
+function whenKakaoReady(fn) {
+  if (isKakaoReady()) {
+    fn();
+    return;
+  }
+  let retries = 50;
+  const poll = setInterval(() => {
+    if (isKakaoReady()) {
+      clearInterval(poll);
+      fn();
+    } else if (--retries <= 0) {
+      clearInterval(poll);
+      console.warn("[lustre_kakaomap] KakaoMap SDK failed to load. Check your API key and script tag.");
+    }
+  }, 100);
+}
+
 function withMap(id, fn) {
   const entry = _registry.get(id);
   if (entry) {
@@ -25,49 +46,51 @@ export function do_create_map(
   draggable, scrollwheel, disable_dbl_click, disable_dbl_click_zoom,
   tile_animation, keyboard_shortcuts, min_level, max_level
 ) {
-  requestAnimationFrame(() => {
-    const container = document.getElementById(id);
-    if (!container) {
-      console.warn(`[lustre_kakaomap] Element #${id} not found`);
-      return;
-    }
-
-    const options = {
-      center: new kakao.maps.LatLng(center_lat, center_lng),
-      level: level,
-    };
-
-    if (map_type_id !== "") options.mapTypeId = kakao.maps.MapTypeId[map_type_id];
-    if (draggable !== -1) options.draggable = draggable === 1;
-    if (scrollwheel !== -1) options.scrollwheel = scrollwheel === 1;
-    if (disable_dbl_click !== -1) options.disableDoubleClick = disable_dbl_click === 1;
-    if (disable_dbl_click_zoom !== -1) options.disableDoubleClickZoom = disable_dbl_click_zoom === 1;
-    if (tile_animation !== -1) options.tileAnimation = tile_animation === 1;
-    if (keyboard_shortcuts !== -1) options.keyboardShortcuts = keyboard_shortcuts === 1;
-
-    const map = new kakao.maps.Map(container, options);
-
-    if (min_level !== -1) map.setMinLevel(min_level);
-    if (max_level !== -1) map.setMaxLevel(max_level);
-
-    const entry = {
-      map,
-      markers: new Map(),
-      overlays: new Map(),
-      shapes: new Map(),
-      clusterers: new Map(),
-      listeners: [],
-    };
-    _registry.set(id, entry);
-
-    const queue = _pending.get(id);
-    if (queue) {
-      for (const fn of queue) fn(entry);
-      _pending.delete(id);
-    }
-  });
-
   _pending.set(id, _pending.get(id) || []);
+
+  whenKakaoReady(() => {
+    requestAnimationFrame(() => {
+      const container = document.getElementById(id);
+      if (!container) {
+        console.warn(`[lustre_kakaomap] Element #${id} not found`);
+        return;
+      }
+
+      const options = {
+        center: new kakao.maps.LatLng(center_lat, center_lng),
+        level: level,
+      };
+
+      if (map_type_id !== "") options.mapTypeId = kakao.maps.MapTypeId[map_type_id];
+      if (draggable !== -1) options.draggable = draggable === 1;
+      if (scrollwheel !== -1) options.scrollwheel = scrollwheel === 1;
+      if (disable_dbl_click !== -1) options.disableDoubleClick = disable_dbl_click === 1;
+      if (disable_dbl_click_zoom !== -1) options.disableDoubleClickZoom = disable_dbl_click_zoom === 1;
+      if (tile_animation !== -1) options.tileAnimation = tile_animation === 1;
+      if (keyboard_shortcuts !== -1) options.keyboardShortcuts = keyboard_shortcuts === 1;
+
+      const map = new kakao.maps.Map(container, options);
+
+      if (min_level !== -1) map.setMinLevel(min_level);
+      if (max_level !== -1) map.setMaxLevel(max_level);
+
+      const entry = {
+        map,
+        markers: new Map(),
+        overlays: new Map(),
+        shapes: new Map(),
+        clusterers: new Map(),
+        listeners: [],
+      };
+      _registry.set(id, entry);
+
+      const queue = _pending.get(id);
+      if (queue) {
+        for (const fn of queue) fn(entry);
+        _pending.delete(id);
+      }
+    });
+  });
 }
 
 export function do_destroy_map(id) {

@@ -1,5 +1,5 @@
 name = "lustre_kakaomap"
-version = "1.0.0"
+version = "1.0.1"
 target = "javascript"
 
 description = "A declarative KakaoMap wrapper for Lustre applications in Gleam"

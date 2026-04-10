@@ -103,23 +103,17 @@ pub fn map(
   element.element("div", [attribute.id(id), ..attributes], [])
 }
 
+@external(javascript, "./lustre_kakaomap_ffi.mjs", "inject_script")
+fn do_inject_script(url: String) -> Nil
+
 /// Generates a script element to load the KakaoMap SDK.
 ///
 /// ```gleam
 /// kakaomap.script(app_key: "YOUR_APP_KEY")
 /// ```
 pub fn script(app_key app_key: String) -> Element(msg) {
-  element.element(
-    "script",
-    [
-      attribute.attribute("type", "text/javascript"),
-      attribute.attribute(
-        "src",
-        "//dapi.kakao.com/v2/maps/sdk.js?appkey=" <> app_key,
-      ),
-    ],
-    [],
-  )
+  do_inject_script("//dapi.kakao.com/v2/maps/sdk.js?appkey=" <> app_key)
+  element.none()
 }
 
 /// Generates a script element to load the KakaoMap SDK with additional libraries.
@@ -138,17 +132,10 @@ pub fn script_with_libraries(
     [] -> ""
     _ -> "&libraries=" <> join_strings(libraries, ",")
   }
-  element.element(
-    "script",
-    [
-      attribute.attribute("type", "text/javascript"),
-      attribute.attribute(
-        "src",
-        "//dapi.kakao.com/v2/maps/sdk.js?appkey=" <> app_key <> libs,
-      ),
-    ],
-    [],
+  do_inject_script(
+    "//dapi.kakao.com/v2/maps/sdk.js?appkey=" <> app_key <> libs,
   )
+  element.none()
 }
 
 // --- Initialization ---

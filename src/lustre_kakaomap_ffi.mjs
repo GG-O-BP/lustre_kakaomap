@@ -5,9 +5,26 @@ import { toList } from "./gleam.mjs";
 
 const _registry = new Map();
 const _pending = new Map();
+let _kakaoLoaded = false;
+
+// DOM API로 <head>에 스크립트 주입 (React 가상 DOM <script>는 실행 안 됨)
+export function inject_script(url) {
+  if (typeof document === "undefined") return;
+  if (document.querySelector('script[src*="dapi.kakao.com"]')) return;
+
+  // autoload=false 필수 — 비동기 로드 시 document.write 차단됨
+  var src = url + (url.includes("?") ? "&" : "?") + "autoload=false";
+  var script = document.createElement("script");
+  script.type = "text/javascript";
+  script.src = src;
+  script.onload = () => {
+    kakao.maps.load(() => { _kakaoLoaded = true; });
+  };
+  document.head.appendChild(script);
+}
 
 function isKakaoReady() {
-  return typeof kakao !== "undefined" && kakao.maps;
+  return _kakaoLoaded && typeof kakao !== "undefined" && kakao.maps && kakao.maps.LatLng;
 }
 
 function whenKakaoReady(fn) {
@@ -51,10 +68,7 @@ export function do_create_map(
   whenKakaoReady(() => {
     requestAnimationFrame(() => {
       const container = document.getElementById(id);
-      if (!container) {
-        console.warn(`[lustre_kakaomap] Element #${id} not found`);
-        return;
-      }
+      if (!container) return;
 
       const options = {
         center: new kakao.maps.LatLng(center_lat, center_lng),
